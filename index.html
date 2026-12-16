@@ -1,0 +1,1536 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>大貧民ゲーム｜CPU4人と対戦できる無料ブラウザゲーム</title>
+    <meta
+      name="description"
+      content="CPU4人を相手に遊べる5人戦の大貧民（大富豪）ゲームです。革命・8切り・縛り・都落ち・禁止上がりのローカルルールは開始前に有り／無しを選べます。インストール不要で、ブラウザですぐに遊べます。"
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="大貧民ゲーム｜CPU4人と対戦できる無料ブラウザゲーム" />
+    <meta
+      property="og:description"
+      content="CPU4人を相手に遊べる5人戦の大貧民（大富豪）ゲームです。革命・8切り・縛り・都落ち・禁止上がりに対応し、ローカルルールは開始前に選べます。"
+    />
+    <meta property="og:url" content="https://gucchi-japan.github.io/daihinmin-game/" />
+    <meta property="og:locale" content="ja_JP" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="大貧民ゲーム｜CPU4人と対戦できる無料ブラウザゲーム" />
+    <meta
+      name="twitter:description"
+      content="CPU4人を相手に遊べる5人戦の大貧民（大富豪）ゲームです。革命・8切り・縛り・都落ち・禁止上がりに対応しています。"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%230b3d24'/%3E%3Ctext x='50' y='72' font-size='62' text-anchor='middle' fill='%23f5efdd'%3E%E2%99%A0%3C/text%3E%3C/svg%3E"
+    />
+    <style>
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic",
+          "Noto Sans JP", sans-serif;
+        color: #f5efdd;
+        background: #062a18;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; min-height: 2.25rem; }
+      button:disabled { cursor: default; }
+      .font-display { font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; }
+      .wrap {
+        max-width: 48rem;
+        margin: 0 auto;
+        padding: 0 0.75rem;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+      }
+      .dim { color: rgba(245, 239, 221, 0.72); }
+      .gold { color: #e8c95a; }
+      .panel {
+        border: 1px solid rgba(245, 239, 221, 0.22);
+        background: rgba(0, 0, 0, 0.25);
+        border-radius: 0.85rem;
+      }
+      .btn-gold {
+        background: #c9a227;
+        color: #231a02;
+        font-weight: 700;
+        border-radius: 0.85rem;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      }
+      .btn-gold:disabled { opacity: 0.4; box-shadow: none; }
+      .btn-ghost {
+        border: 1px solid rgba(245, 239, 221, 0.3);
+        background: rgba(0, 0, 0, 0.3);
+        font-weight: 700;
+        border-radius: 0.85rem;
+      }
+      .btn-ghost:disabled { opacity: 0.4; }
+      .badge {
+        display: inline-block;
+        background: #c9a227;
+        color: #231a02;
+        font-weight: 700;
+        border-radius: 0.35rem;
+        padding: 0.1rem 0.5rem;
+        font-size: 0.85rem;
+        vertical-align: middle;
+      }
+      .badge-red {
+        display: inline-block;
+        background: #b91c1c;
+        color: #fff;
+        font-weight: 700;
+        border-radius: 0.35rem;
+        padding: 0.1rem 0.5rem;
+        font-size: 0.85rem;
+      }
+      /* カード */
+      .card {
+        position: relative;
+        display: block;
+        width: 56px;
+        height: 80px;
+        flex-shrink: 0;
+        border-radius: 8px;
+        border: 1px solid rgba(0, 0, 0, 0.3);
+        background: #fffdf5;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+        padding: 0;
+        transition: transform 0.15s ease;
+      }
+      button.card { min-height: 80px; }
+      .card.selected { border-color: #c9a227; box-shadow: 0 0 0 2px #c9a227, 0 6px 12px rgba(0, 0, 0, 0.4); transform: translateY(-16px); }
+      .card.dimmed { opacity: 0.65; }
+      .card .corner { position: absolute; left: 4px; top: 2px; text-align: left; line-height: 1.05; }
+      .card .corner .r { display: block; font-size: 15px; font-weight: 800; }
+      .card .corner .s { display: block; font-size: 13px; line-height: 1; }
+      .card .center {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 800;
+      }
+      .card .center .big { font-size: 26px; }
+      .card .center .joker { text-align: center; line-height: 1.15; }
+      .card .center .joker .star { display: block; font-size: 20px; }
+      .card .center .joker .word { display: block; font-size: 9px; letter-spacing: 0.08em; }
+      .hand-row { display: flex; justify-content: center; padding: 1.25rem 0.25rem 0; }
+      .field-row { display: flex; justify-content: center; }
+      /* CPU席 */
+      .cpu-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-top: 0.75rem; }
+      .cpu-seat {
+        border: 1px solid rgba(245, 239, 221, 0.22);
+        background: rgba(0, 0, 0, 0.25);
+        border-radius: 0.85rem;
+        padding: 0.5rem 0.25rem;
+        text-align: center;
+        min-width: 0;
+      }
+      .cpu-seat.turn { border-color: #c9a227; background: rgba(201, 162, 39, 0.18); }
+      .cpu-seat.done { opacity: 0.8; }
+      .cpu-seat .name { font-size: 0.85rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .cpu-seat .prev { font-size: 0.72rem; }
+      .backs { display: flex; justify-content: center; margin-top: 0.25rem; height: 24px; }
+      .back {
+        display: inline-block; width: 16px; height: 24px;
+        border-radius: 3px; border: 1px solid rgba(255, 255, 255, 0.45);
+        background: repeating-linear-gradient(45deg, #7f1d1d 0 4px, #991b1b 4px 8px);
+      }
+      .pass-tag { background: rgba(255, 255, 255, 0.16); border-radius: 0.3rem; padding: 0.05rem 0.4rem; font-size: 0.72rem; margin-left: 0.25rem; }
+      /* ルール設定 */
+      .rule-list { list-style: none; margin: 1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+      .rule-item { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; }
+      .rule-item .rname { font-weight: 700; }
+      .rule-item .rdesc { font-size: 0.85rem; margin-top: 0.15rem; line-height: 1.5; }
+      .switch { flex-shrink: 0; border-radius: 999px; padding: 0.55rem 1.1rem; font-weight: 700; min-height: 2.75rem; min-width: 4.5rem; }
+      .switch.on { background: #c9a227; color: #231a02; }
+      .switch.off { background: rgba(255, 255, 255, 0.12); color: rgba(245, 239, 221, 0.65); }
+      details.howto { padding: 0.75rem 1rem; margin-top: 2rem; }
+      details.howto summary { cursor: pointer; font-weight: 700; min-height: 2.25rem; display: flex; align-items: center; }
+      details.howto p { font-size: 0.88rem; line-height: 1.75; margin: 0.6rem 0 0; }
+      /* ログ */
+      .log-panel { margin-top: 0.5rem; padding: 0.5rem 0.75rem; }
+      .log-panel ul { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; line-height: 1.6; }
+      .log-all { max-height: 10rem; overflow-y: auto; margin-top: 0.25rem; }
+      .log-toggle { font-size: 0.85rem; padding: 0.3rem 0; min-height: 2rem; }
+      /* 結果・交換 */
+      .rank-list { list-style: none; margin: 1.25rem auto 0; padding: 0; width: 100%; max-width: 28rem; display: flex; flex-direction: column; gap: 0.5rem; }
+      .rank-item { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.75rem 1rem; }
+      .rank-item.me { border-color: #c9a227; background: rgba(201, 162, 39, 0.15); }
+      .rank-item .note { font-size: 0.85rem; color: #fde68a; margin-top: 0.15rem; line-height: 1.5; }
+      table.stats { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.85rem; table-layout: fixed; }
+      table.stats th, table.stats td { padding: 0.5rem 0.2rem; }
+      table.stats thead tr { border-bottom: 1px solid rgba(245, 239, 221, 0.22); }
+      table.stats th:first-child, table.stats td:first-child { text-align: left; padding-left: 0.6rem; width: 26%; }
+      table.stats tr.me { background: rgba(201, 162, 39, 0.12); font-weight: 700; }
+      .actions { display: flex; gap: 0.5rem; padding-bottom: 1rem; }
+      .actions .btn-ghost { flex: 1; padding: 0.85rem 0; font-size: 1.1rem; }
+      .actions .btn-gold { flex: 1.4; padding: 0.85rem 0; font-size: 1.1rem; }
+      .notice { min-height: 2.6rem; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.9rem; padding: 0 0.5rem; line-height: 1.55; }
+      .spacer { flex: 1; }
+      @media (prefers-reduced-motion: reduce) {
+        .card { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <p style="padding: 2rem; text-align: center">このゲームを遊ぶにはJavaScriptを有効にしてください。</p>
+    </noscript>
+    <script>
+      // game.ts
+var DEFAULT_RULES = {
+  revolution: true,
+  eightCut: true,
+  binding: true,
+  miyako: true,
+  forbidden: true
+};
+var RANK_NAMES = ["大富豪", "富豪", "平民", "貧民", "大貧民"];
+var PLAYER_NAMES = ["あなた", "CPU 1", "CPU 2", "CPU 3", "CPU 4"];
+var SUIT_SYMBOL = {
+  spade: "♠",
+  heart: "♥",
+  diamond: "♦",
+  club: "♣",
+  joker: "★"
+};
+var SUIT_NAME = {
+  spade: "スペード",
+  heart: "ハート",
+  diamond: "ダイヤ",
+  club: "クラブ",
+  joker: "ジョーカー"
+};
+function rankLabel(rank) {
+  if (rank === 0)
+    return "JOKER";
+  if (rank === 11)
+    return "J";
+  if (rank === 12)
+    return "Q";
+  if (rank === 13)
+    return "K";
+  if (rank === 14)
+    return "A";
+  if (rank === 15)
+    return "2";
+  return String(rank);
+}
+function cardLabel(card) {
+  if (card.suit === "joker")
+    return "ジョーカー";
+  return `${SUIT_SYMBOL[card.suit]}${rankLabel(card.rank)}`;
+}
+function cardsLabel(cards) {
+  return cards.map(cardLabel).join(" ");
+}
+function orderIdx(rank) {
+  return rank - 3;
+}
+var SUIT_SORT = { spade: 0, heart: 1, diamond: 2, club: 3, joker: 4 };
+function sortHand(hand) {
+  return [...hand].sort((a, b) => {
+    const ra = a.suit === "joker" ? 99 : orderIdx(a.rank);
+    const rb = b.suit === "joker" ? 99 : orderIdx(b.rank);
+    if (ra !== rb)
+      return ra - rb;
+    return SUIT_SORT[a.suit] - SUIT_SORT[b.suit];
+  });
+}
+function buildDeck() {
+  const deck = [];
+  const suits = ["spade", "heart", "diamond", "club"];
+  for (const suit of suits) {
+    for (let rank = 3;rank <= 15; rank++) {
+      deck.push({ id: `${suit}-${rank}`, suit, rank });
+    }
+  }
+  deck.push({ id: "joker-1", suit: "joker", rank: 0 });
+  deck.push({ id: "joker-2", suit: "joker", rank: 0 });
+  return deck;
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = a + 1831565813 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function shuffle(arr, rng) {
+  const a = [...arr];
+  for (let i = a.length - 1;i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = a[i];
+    a[i] = a[j];
+    a[j] = tmp;
+  }
+  return a;
+}
+function dealHands(round, rng) {
+  const deck = shuffle(buildDeck(), rng);
+  const shortId = (round - 1) % 5;
+  const hands = [[], [], [], [], []];
+  let pos = 0;
+  for (let p = 0;p < 5; p++) {
+    const n = p === shortId ? 10 : 11;
+    hands[p] = sortHand(deck.slice(pos, pos + n));
+    pos += n;
+  }
+  return hands;
+}
+function makePlayers(hands) {
+  return PLAYER_NAMES.map((name, id) => ({
+    id,
+    name,
+    isCpu: id !== 0,
+    hand: hands[id] ?? [],
+    status: "active",
+    rank: null,
+    note: null,
+    passed: false
+  }));
+}
+function createGame(rules, rng = Math.random) {
+  const hands = dealHands(1, rng);
+  const players = makePlayers(hands);
+  const leader = players.find((p) => p.hand.some((c) => c.suit === "diamond" && c.rank === 3));
+  const leaderId = leader ? leader.id : 0;
+  return {
+    phase: "playing",
+    rules: { ...rules },
+    round: 1,
+    players,
+    turn: leaderId,
+    field: null,
+    revolution: false,
+    boundSuits: null,
+    lastPlayerId: null,
+    passedIds: [],
+    log: [
+      "第1回戦を開始しました。",
+      `ダイヤの3を持つ${PLAYER_NAMES[leaderId]}が親です。好きな形から出せます。`
+    ],
+    prevRanks: [null, null, null, null, null],
+    prevChampionId: null,
+    stats: PLAYER_NAMES.map(() => [0, 0, 0, 0, 0]),
+    pendingExchange: null,
+    exchangeSummary: []
+  };
+}
+function analyze(cards) {
+  const descs = [];
+  if (cards.length === 0)
+    return descs;
+  const jokers = cards.filter((c) => c.suit === "joker");
+  const normals = cards.filter((c) => c.suit !== "joker");
+  const suits = normals.map((c) => c.suit);
+  const base = {
+    count: cards.length,
+    suits,
+    hasJoker: jokers.length > 0,
+    isSpade3: cards.length === 1 && cards[0]?.suit === "spade" && cards[0]?.rank === 3,
+    isJokerSingle: cards.length === 1 && cards[0]?.suit === "joker"
+  };
+  if (cards.length === 1) {
+    const c = cards[0];
+    descs.push({
+      ...base,
+      kind: "single",
+      rank: c.rank,
+      seqLow: c.suit === "joker" ? 13 : orderIdx(c.rank),
+      seqHigh: c.suit === "joker" ? 13 : orderIdx(c.rank),
+      seqSuit: null
+    });
+    return descs;
+  }
+  const ranks = new Set(normals.map((c) => c.rank));
+  if (ranks.size <= 1) {
+    const rank = normals.length > 0 ? normals[0].rank : 0;
+    descs.push({
+      ...base,
+      kind: "set",
+      rank,
+      seqLow: rank === 0 ? 13 : orderIdx(rank),
+      seqHigh: rank === 0 ? 13 : orderIdx(rank),
+      seqSuit: null
+    });
+  }
+  if (cards.length >= 3 && normals.length >= 1) {
+    const suitSet = new Set(normals.map((c) => c.suit));
+    const idxs = normals.map((c) => orderIdx(c.rank));
+    if (suitSet.size === 1 && new Set(idxs).size === idxs.length) {
+      const min = Math.min(...idxs);
+      const max = Math.max(...idxs);
+      if (max - min <= cards.length - 1) {
+        for (let low = Math.max(0, max - cards.length + 1);low <= Math.min(min, 13 - cards.length); low++) {
+          const high = low + cards.length - 1;
+          descs.push({
+            ...base,
+            kind: "sequence",
+            rank: high + 3,
+            seqLow: low,
+            seqHigh: high,
+            seqSuit: normals[0]?.suit ?? null
+          });
+        }
+      }
+    }
+  }
+  return descs;
+}
+function descStrength(desc, revolution) {
+  if (desc.rank === 0 && desc.kind !== "sequence")
+    return 99;
+  if (desc.kind === "sequence") {
+    return revolution ? 12 - desc.seqLow : desc.seqHigh;
+  }
+  const idx = orderIdx(desc.rank);
+  return revolution ? 12 - idx : idx;
+}
+function isEightCutDesc(desc) {
+  return desc.kind !== "sequence" && desc.rank === 8;
+}
+function triggersRevolution(desc) {
+  return desc.kind === "set" && desc.count >= 4;
+}
+function kindLabel(desc) {
+  if (desc.kind === "single")
+    return "シングル";
+  if (desc.kind === "sequence")
+    return `${desc.count}枚階段`;
+  if (desc.count === 2)
+    return "ペア";
+  return `同じ数字${desc.count}枚`;
+}
+function bindingKey(desc) {
+  if (desc.kind === "sequence")
+    return desc.seqSuit ? [desc.seqSuit] : [];
+  if (desc.kind === "single")
+    return desc.suits;
+  return [...desc.suits].sort();
+}
+function sameMultiset(a, b) {
+  if (a.length !== b.length)
+    return false;
+  const sa = [...a].sort();
+  const sb = [...b].sort();
+  return sa.every((s, i) => s === sb[i]);
+}
+function isSubsetMultiset(a, b) {
+  const rest = [...b];
+  for (const s of a) {
+    const i = rest.indexOf(s);
+    if (i < 0)
+      return false;
+    rest.splice(i, 1);
+  }
+  return true;
+}
+function satisfiesBinding(desc, boundSuits) {
+  if (desc.kind === "sequence") {
+    return desc.seqSuit !== null && boundSuits.length === 1 && desc.seqSuit === boundSuits[0];
+  }
+  if (desc.kind === "single") {
+    if (desc.hasJoker)
+      return true;
+    return boundSuits.length === 1 && desc.suits[0] === boundSuits[0];
+  }
+  return isSubsetMultiset(desc.suits, boundSuits);
+}
+function validatePlay(state, cards) {
+  const fail = (reason) => ({ ok: false, desc: null, reason, spade3Return: false });
+  if (cards.length === 0)
+    return fail("カードを選択してください。");
+  const descs = analyze(cards);
+  if (descs.length === 0) {
+    return fail("出せる形ではありません。シングル、同じ数字、同一スートの階段（3枚以上）で出してください。");
+  }
+  const field = state.field;
+  const spade3 = descs.find((d) => d.isSpade3);
+  if (spade3 && field && field.desc.isJokerSingle) {
+    if (state.boundSuits && state.rules.binding && !satisfiesBinding(spade3, state.boundSuits)) {
+      return fail(`縛り中です。${boundLabel(state.boundSuits)}しか出せません。`);
+    }
+    return { ok: true, desc: spade3, reason: "", spade3Return: true };
+  }
+  let candidates = descs;
+  if (field) {
+    candidates = candidates.filter((d) => d.kind === field.desc.kind && d.count === field.desc.count);
+    if (candidates.length === 0) {
+      return fail(`場は${kindLabel(field.desc)}です。同じ枚数・同じ形で出してください。`);
+    }
+    const fieldStrength = descStrength(field.desc, state.revolution);
+    const stronger = candidates.filter((d) => descStrength(d, state.revolution) > fieldStrength);
+    if (stronger.length === 0) {
+      return fail("場のカードより強くありません。");
+    }
+    candidates = stronger;
+  }
+  if (state.boundSuits && state.rules.binding) {
+    const boundOk = candidates.filter((d) => satisfiesBinding(d, state.boundSuits));
+    if (boundOk.length === 0) {
+      return fail(`縛り中です。${boundLabel(state.boundSuits)}しか出せません。`);
+    }
+    candidates = boundOk;
+  }
+  const sorted = [...candidates].sort((a, b) => {
+    if (!field && a.kind !== b.kind)
+      return a.kind === "set" ? -1 : 1;
+    return descStrength(a, state.revolution) - descStrength(b, state.revolution);
+  });
+  return { ok: true, desc: sorted[0] ?? null, reason: "", spade3Return: false };
+}
+function boundLabel(boundSuits) {
+  return boundSuits.map((s) => SUIT_SYMBOL[s]).join("");
+}
+function forbiddenReason(state, cards, desc, spade3Return) {
+  if (!state.rules.forbidden)
+    return null;
+  if (desc.isSpade3 && spade3Return)
+    return "スペードの3単体で上がったため禁止上がりです。";
+  if (cards.some((c) => c.suit === "joker"))
+    return "ジョーカーを含む出し方で上がったため禁止上がりです。";
+  if (!state.revolution && cards.some((c) => c.rank === 15))
+    return "2を含む出し方で上がったため禁止上がりです。";
+  if (state.revolution && cards.some((c) => c.rank === 3))
+    return "革命中に3を含む出し方で上がったため禁止上がりです。";
+  if (state.rules.eightCut && isEightCutDesc(desc))
+    return "8切りになる8で上がったため禁止上がりです。";
+  if (desc.isSpade3)
+    return "スペードの3単体で上がったため禁止上がりです。";
+  return null;
+}
+function clone(state) {
+  return structuredClone(state);
+}
+function activePlayers(state) {
+  return state.players.filter((p) => p.status === "active");
+}
+function nextActiveId(state, fromId) {
+  for (let step = 1;step <= 5; step++) {
+    const id = (fromId + step) % 5;
+    if (state.players[id]?.status === "active")
+      return id;
+  }
+  return fromId;
+}
+function unassignedRanks(state) {
+  const assigned = new Set(state.players.map((p) => p.rank).filter((r) => r !== null));
+  return [1, 2, 3, 4, 5].filter((r) => !assigned.has(r));
+}
+function assignTopRank(state, player, note) {
+  const ranks = unassignedRanks(state);
+  player.rank = ranks[0] ?? null;
+  player.note = note;
+}
+function assignBottomRank(state, player, note) {
+  const ranks = unassignedRanks(state);
+  player.rank = ranks[ranks.length - 1] ?? null;
+  player.note = note;
+}
+function pushLog(state, message) {
+  state.log = [...state.log.slice(-119), message];
+}
+function clearField(state, leaderId, message) {
+  state.field = null;
+  state.boundSuits = null;
+  state.passedIds = [];
+  state.lastPlayerId = null;
+  for (const p of state.players)
+    p.passed = false;
+  state.turn = leaderId;
+  pushLog(state, message);
+}
+function maybeEndRound(state) {
+  const actives = activePlayers(state);
+  if (actives.length > 1)
+    return false;
+  if (actives.length === 1) {
+    const last = actives[0];
+    const ranks = unassignedRanks(state);
+    last.rank = ranks[0] ?? null;
+    last.status = "finished";
+    if (!last.note)
+      last.note = "最後まで残りました。";
+  }
+  state.phase = "result";
+  state.field = null;
+  state.boundSuits = null;
+  for (const p of state.players) {
+    if (p.rank !== null) {
+      const row = state.stats[p.id];
+      if (row)
+        row[p.rank - 1] = (row[p.rank - 1] ?? 0) + 1;
+    }
+  }
+  pushLog(state, `第${state.round}回戦が終了しました。`);
+  return true;
+}
+function applyPlay(state, playerId, cardIds) {
+  const player = state.players[playerId];
+  if (!player || state.phase !== "playing" || state.turn !== playerId || player.status !== "active") {
+    return { state, ok: false, reason: "いまは出せません。" };
+  }
+  const cards = cardIds.map((id) => player.hand.find((c) => c.id === id)).filter((c) => c !== undefined);
+  if (cards.length !== cardIds.length)
+    return { state, ok: false, reason: "手札にないカードです。" };
+  const validation = validatePlay(state, cards);
+  if (!validation.ok || !validation.desc)
+    return { state, ok: false, reason: validation.reason };
+  const next = clone(state);
+  const me = next.players[playerId];
+  const desc = validation.desc;
+  const prevField = next.field;
+  me.hand = me.hand.filter((c) => !cardIds.includes(c.id));
+  pushLog(next, `${me.name}が ${cardsLabel(sortHand(cards))}（${kindLabel(desc)}）を出しました。`);
+  let boundJustStarted = false;
+  if (next.rules.binding && prevField && !next.boundSuits && !validation.spade3Return) {
+    const prevKey = bindingKey(prevField.desc);
+    const newKey = bindingKey(desc);
+    if (prevKey.length > 0 && sameMultiset(prevKey, newKey)) {
+      next.boundSuits = newKey;
+      boundJustStarted = true;
+    }
+  }
+  next.field = { cards: sortHand(cards), playerId, desc };
+  next.lastPlayerId = playerId;
+  next.passedIds = [];
+  for (const p of next.players)
+    p.passed = false;
+  if (boundJustStarted && next.boundSuits) {
+    pushLog(next, `縛りが発生しました。${boundLabel(next.boundSuits)}しか出せません。`);
+  }
+  if (next.rules.revolution && triggersRevolution(desc)) {
+    next.revolution = !next.revolution;
+    pushLog(next, next.revolution ? "革命が発生しました。強弱が反転します。" : "革命が解除されました。");
+  }
+  const finishedNow = me.hand.length === 0;
+  let miyakoHappened = false;
+  if (finishedNow) {
+    const reason = forbiddenReason(next, cards, desc, validation.spade3Return);
+    if (reason) {
+      me.status = "out";
+      assignBottomRank(next, me, reason);
+      pushLog(next, `${me.name}は禁止上がりです。${me.rank !== null ? RANK_NAMES[me.rank - 1] : ""}になります。`);
+    } else {
+      me.status = "finished";
+      const isFirstLegit = next.players.every((p) => p.id === playerId || p.status !== "finished");
+      assignTopRank(next, me, null);
+      pushLog(next, `${me.name}が上がりました。${me.rank !== null ? RANK_NAMES[me.rank - 1] : ""}です。`);
+      if (next.rules.miyako && isFirstLegit && next.prevChampionId !== null && next.prevChampionId !== playerId) {
+        const champ = next.players[next.prevChampionId];
+        if (champ && champ.status === "active") {
+          champ.status = "out";
+          assignBottomRank(next, champ, "都落ちです。前回の大富豪が1位になれませんでした。");
+          miyakoHappened = true;
+          pushLog(next, `${champ.name}は都落ちです。${champ.rank !== null ? RANK_NAMES[champ.rank - 1] : ""}になります。`);
+        }
+      }
+    }
+  }
+  if (maybeEndRound(next))
+    return { state: next, ok: true, reason: "" };
+  const eightCut = next.rules.eightCut && isEightCutDesc(desc);
+  if (eightCut || validation.spade3Return) {
+    const leader = me.status === "active" ? playerId : nextActiveId(next, playerId);
+    clearField(next, leader, eightCut ? `8切りです。場が流れ、${PLAYER_NAMES[leader]}が親になります。` : `スペードの3でジョーカーを返しました。場が流れ、${PLAYER_NAMES[leader]}が親になります。`);
+    return { state: next, ok: true, reason: "" };
+  }
+  next.turn = nextActiveId(next, playerId);
+  return { state: next, ok: true, reason: "" };
+}
+function applyPass(state, playerId) {
+  const player = state.players[playerId];
+  if (!player || state.phase !== "playing" || state.turn !== playerId || player.status !== "active") {
+    return { state, ok: false, reason: "いまはパスできません。" };
+  }
+  if (!state.field)
+    return { state, ok: false, reason: "場にカードがないときは、親がカードを出してください。" };
+  const next = clone(state);
+  const me = next.players[playerId];
+  me.passed = true;
+  if (!next.passedIds.includes(playerId))
+    next.passedIds.push(playerId);
+  pushLog(next, `${me.name}はパスしました。`);
+  const lastId = next.lastPlayerId;
+  const others = activePlayers(next).filter((p) => p.id !== lastId);
+  const allPassed = others.every((p) => next.passedIds.includes(p.id));
+  if (allPassed && lastId !== null) {
+    const last = next.players[lastId];
+    const leader = last && last.status === "active" ? lastId : nextActiveId(next, lastId);
+    clearField(next, leader, `場が流れました。${PLAYER_NAMES[leader]}が親になります。`);
+    return { state: next, ok: true, reason: "" };
+  }
+  next.turn = nextActiveId(next, playerId);
+  return { state: next, ok: true, reason: "" };
+}
+function startNextRound(state, rng = Math.random) {
+  const next = clone(state);
+  const prevRanks = next.players.map((p) => p.rank);
+  const champion = next.players.find((p) => p.rank === 1);
+  const daibinmin = next.players.find((p) => p.rank === 5);
+  const fugo = next.players.find((p) => p.rank === 2);
+  const hinmin = next.players.find((p) => p.rank === 4);
+  next.round += 1;
+  next.prevRanks = prevRanks;
+  next.prevChampionId = champion ? champion.id : null;
+  next.revolution = false;
+  next.field = null;
+  next.boundSuits = null;
+  next.lastPlayerId = null;
+  next.passedIds = [];
+  next.exchangeSummary = [];
+  const hands = dealHands(next.round, rng);
+  next.players = next.players.map((p) => ({
+    ...p,
+    hand: hands[p.id] ?? [],
+    status: "active",
+    rank: null,
+    note: null,
+    passed: false
+  }));
+  const leaderId = daibinmin ? daibinmin.id : 0;
+  next.turn = leaderId;
+  const pairs = [];
+  if (champion && daibinmin)
+    pairs.push([champion.id, daibinmin.id, 2]);
+  if (fugo && hinmin)
+    pairs.push([fugo.id, hinmin.id, 1]);
+  const userPair = pairs.find(([rich]) => rich === 0);
+  next.pendingExchange = {
+    pairs,
+    userGiveCount: userPair ? userPair[2] : 0,
+    leaderId
+  };
+  pushLog(next, `第${next.round}回戦の配札が終わりました。カード交換を行います。`);
+  if (userPair) {
+    next.phase = "exchange";
+    return next;
+  }
+  return performExchange(next, []);
+}
+function strongestCards(hand, n) {
+  return [...hand].sort((a, b) => {
+    const sa = a.suit === "joker" ? 99 : orderIdx(a.rank);
+    const sb = b.suit === "joker" ? 99 : orderIdx(b.rank);
+    if (sa !== sb)
+      return sb - sa;
+    return SUIT_SORT[a.suit] - SUIT_SORT[b.suit];
+  }).slice(0, n);
+}
+function weakestCards(hand, n) {
+  return sortHand(hand).slice(0, n);
+}
+function performExchange(state, userCardIds) {
+  const next = clone(state);
+  const pending = next.pendingExchange;
+  if (!pending)
+    return next;
+  const summary = [];
+  const removals = new Map;
+  const additions = new Map;
+  const plan = (fromId, toId, cards) => {
+    summary.push({ fromId, toId, cards });
+    removals.set(fromId, [...removals.get(fromId) ?? [], ...cards.map((c) => c.id)]);
+    additions.set(toId, [...additions.get(toId) ?? [], ...cards]);
+  };
+  for (const [richId, poorId, count] of pending.pairs) {
+    const rich = next.players[richId];
+    const poor = next.players[poorId];
+    plan(poorId, richId, strongestCards(poor.hand, count));
+    if (richId === 0 && userCardIds.length === count) {
+      const chosen = userCardIds.map((id) => rich.hand.find((c) => c.id === id)).filter((c) => c !== undefined);
+      plan(richId, poorId, chosen.length === count ? chosen : weakestCards(rich.hand, count));
+    } else {
+      plan(richId, poorId, weakestCards(rich.hand, count));
+    }
+  }
+  for (const p of next.players) {
+    const remove = new Set(removals.get(p.id) ?? []);
+    p.hand = sortHand([...p.hand.filter((c) => !remove.has(c.id)), ...additions.get(p.id) ?? []]);
+  }
+  next.exchangeSummary = summary;
+  next.turn = pending.leaderId;
+  next.phase = "exchangeResult";
+  pushLog(next, "カード交換が終わりました。");
+  pushLog(next, `前回の大貧民である${PLAYER_NAMES[pending.leaderId]}が親です。`);
+  return next;
+}
+function beginPlayAfterExchange(state) {
+  const next = clone(state);
+  next.phase = "playing";
+  next.pendingExchange = null;
+  return next;
+}
+function legalPlays(state, playerId) {
+  const player = state.players[playerId];
+  if (!player)
+    return [];
+  const hand = player.hand;
+  const plays = [];
+  const total = 1 << hand.length;
+  for (let mask = 1;mask < total; mask++) {
+    const cards = [];
+    for (let i = 0;i < hand.length; i++) {
+      if (mask & 1 << i)
+        cards.push(hand[i]);
+    }
+    if (state.field && cards.length !== state.field.desc.count)
+      continue;
+    const v = validatePlay(state, cards);
+    if (v.ok && v.desc) {
+      plays.push({ cardIds: cards.map((c) => c.id), cards, desc: v.desc, spade3Return: v.spade3Return });
+    }
+  }
+  return plays;
+}
+function scorePlay(state, playerId, play, rng) {
+  const player = state.players[playerId];
+  const hand = player.hand;
+  const remaining = hand.filter((c) => !play.cardIds.includes(c.id));
+  const desc = play.desc;
+  let score = rng() * 1.5;
+  if (remaining.length === 0) {
+    const reason = forbiddenReason(state, play.cards, desc, play.spade3Return);
+    return reason ? -1000 : 1000;
+  }
+  const strength = descStrength(desc, state.revolution);
+  score += play.cards.length * 4 - strength * 2.2;
+  if (desc.kind === "sequence")
+    score += 3;
+  if (desc.kind === "set" && desc.count >= 3)
+    score += 2;
+  for (const c of play.cards) {
+    if (c.suit === "joker")
+      score -= 16;
+    else if (!state.revolution && c.rank === 15)
+      score -= 11;
+    else if (!state.revolution && c.rank === 14)
+      score -= 4;
+    else if (state.revolution && c.rank === 3)
+      score -= 11;
+    else if (state.revolution && c.rank === 4)
+      score -= 4;
+    if (c.rank === 8 && desc.kind !== "sequence")
+      score -= 5;
+  }
+  if (play.spade3Return)
+    score += 10;
+  const rankCounts = new Map;
+  for (const c of hand) {
+    if (c.suit !== "joker")
+      rankCounts.set(c.rank, (rankCounts.get(c.rank) ?? 0) + 1);
+  }
+  if (desc.kind === "single" && desc.rank !== 0 && (rankCounts.get(desc.rank) ?? 0) >= 2) {
+    score -= 9;
+  }
+  if (desc.kind === "set" && desc.rank !== 0) {
+    const totalOfRank = rankCounts.get(desc.rank) ?? 0;
+    const usedOfRank = play.cards.filter((c) => c.rank === desc.rank).length;
+    if (usedOfRank < totalOfRank)
+      score -= 7;
+  }
+  if (state.rules.revolution && triggersRevolution(desc)) {
+    const avg = remaining.length === 0 ? 6 : remaining.reduce((sum, c) => sum + (c.suit === "joker" ? 12 : orderIdx(c.rank)), 0) / remaining.length;
+    if (!state.revolution)
+      score += avg < 5.5 ? 18 : -22;
+    else
+      score += avg > 6.5 ? 18 : -22;
+  }
+  if (state.rules.eightCut && isEightCutDesc(desc))
+    score += 4;
+  const someoneNearFinish = state.players.some((p) => p.id !== playerId && p.status === "active" && p.hand.length === 1);
+  if (someoneNearFinish && state.field)
+    score += strength * 1.6;
+  if (hand.length <= 4)
+    score += play.cards.length * 3;
+  return score;
+}
+function chooseCpuMove(state, playerId, rng = Math.random) {
+  const plays = legalPlays(state, playerId);
+  if (plays.length === 0)
+    return { type: "pass" };
+  let best = null;
+  let bestScore = -Infinity;
+  for (const play of plays) {
+    const s = scorePlay(state, playerId, play, rng);
+    if (s > bestScore) {
+      bestScore = s;
+      best = play;
+    }
+  }
+  if (!best)
+    return { type: "pass" };
+  if (state.field && bestScore < -7)
+    return { type: "pass" };
+  return { type: "play", cardIds: best.cardIds };
+}
+function suggestPlay(state, playerId) {
+  const move = chooseCpuMove(state, playerId, () => 0.5);
+  if (move.type === "pass")
+    return null;
+  const plays = legalPlays(state, playerId);
+  return plays.find((p) => p.cardIds.join(",") === move.cardIds.join(",")) ?? null;
+}
+
+    </script>
+    <script>
+      // 大貧民ゲーム 静的版 UI（進行状態はブラウザの localStorage に保存）
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "daifugo-static-v1";
+
+  var RULE_DEFS = [
+    { key: "revolution", name: "革命", desc: "同じ数字を4枚以上（ジョーカー込み可）出すと強弱が反転します。" },
+    { key: "eightCut", name: "8切り", desc: "8を出すと場が流れます。階段に含まれる8では発動しません。" },
+    { key: "binding", name: "縛り", desc: "同じスート構成が続くと、そのスートしか出せなくなります。" },
+    { key: "miyako", name: "都落ち", desc: "前回の大富豪が1位になれないと、強制的に最下位側になります。" },
+    {
+      key: "forbidden",
+      name: "禁止上がり",
+      desc: "ジョーカー、2、8切りになる8、スペードの3単体などで上がると最下位扱いです。革命中は3が対象です。",
+    },
+  ];
+
+  var game = null;
+  var rules = Object.assign({}, DEFAULT_RULES);
+  var selected = [];
+  var hintMsg = "";
+  var confirmReset = false;
+  var logOpen = false;
+  var cpuTimer = null;
+  var lastTurnKey = "";
+
+  function isGameState(v) {
+    return (
+      v !== null &&
+      typeof v === "object" &&
+      Array.isArray(v.players) &&
+      v.players.length === 5 &&
+      typeof v.phase === "string" &&
+      typeof v.round === "number" &&
+      Array.isArray(v.stats) &&
+      v.rules !== null &&
+      typeof v.rules === "object"
+    );
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (data && data.rules) {
+        for (var i = 0; i < RULE_DEFS.length; i++) {
+          var k = RULE_DEFS[i].key;
+          if (typeof data.rules[k] === "boolean") rules[k] = data.rules[k];
+        }
+      }
+      if (data && isGameState(data.game)) {
+        game = data.game;
+        rules = Object.assign({}, DEFAULT_RULES, game.rules);
+      }
+    } catch (e) {
+      game = null;
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, rules: rules, game: game }));
+    } catch (e) {
+      /* 保存できなくても対戦は続ける */
+    }
+  }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function setGame(next) {
+    game = next;
+    save();
+    render();
+  }
+
+  function resetAll() {
+    confirmReset = false;
+    selected = [];
+    hintMsg = "";
+    logOpen = false;
+    game = null;
+    save();
+    render();
+  }
+
+  // ---------- カード表示 ----------
+
+  function cardHtml(card, opts) {
+    opts = opts || {};
+    var isRed = card.suit === "heart" || card.suit === "diamond";
+    var isJoker = card.suit === "joker";
+    var color = isJoker ? "#7c2d12" : isRed ? "#c0392b" : "#1c2420";
+    var inner =
+      '<span class="corner" style="color:' + color + '">' +
+      '<span class="r">' + (isJoker ? "★" : rankLabel(card.rank)) + "</span>" +
+      (isJoker ? "" : '<span class="s">' + SUIT_SYMBOL[card.suit] + "</span>") +
+      "</span>" +
+      '<span class="center" style="color:' + color + '" aria-hidden="true">' +
+      (isJoker
+        ? '<span class="joker"><span class="star">★</span><span class="word">JOKER</span></span>'
+        : '<span class="big">' + SUIT_SYMBOL[card.suit] + "</span>") +
+      "</span>";
+    var cls = "card" + (opts.selected ? " selected" : "") + (opts.dimmed ? " dimmed" : "");
+    if (!opts.interactive) {
+      return '<span class="' + cls + '" role="img" aria-label="' + esc(cardLabel(card)) + '">' + inner + "</span>";
+    }
+    var label = SUIT_NAME[card.suit] + (isJoker ? "" : "の" + rankLabel(card.rank)) + (opts.selected ? "（選択中）" : "");
+    return (
+      '<button type="button" class="' + cls + '" data-action="card" data-id="' + esc(card.id) + '"' +
+      ' aria-pressed="' + (opts.selected ? "true" : "false") + '" aria-label="' + esc(label) + '">' +
+      inner +
+      "</button>"
+    );
+  }
+
+  function rowStep(count) {
+    if (count <= 1) return 56;
+    var avail = Math.min(window.innerWidth || 400, 768) - 32;
+    var step = Math.floor((avail - 56) / (count - 1));
+    return Math.max(24, Math.min(46, step));
+  }
+
+  function handRowHtml(hand, interactive) {
+    if (hand.length === 0) {
+      return '<div class="hand-row"><p class="dim" style="padding:1.5rem 0">手札はありません。</p></div>';
+    }
+    var step = rowStep(hand.length);
+    var html = '<div class="hand-row" role="group" aria-label="手札">';
+    for (var i = 0; i < hand.length; i++) {
+      var card = hand[i];
+      html +=
+        '<div style="margin-left:' + (i === 0 ? 0 : step - 56) + "px;z-index:" + i + '">' +
+        cardHtml(card, { selected: selected.indexOf(card.id) >= 0, dimmed: !interactive, interactive: interactive }) +
+        "</div>";
+    }
+    return html + "</div>";
+  }
+
+  function fieldRowHtml(cards) {
+    var step = Math.max(rowStep(cards.length), 40);
+    var html = '<div class="field-row">';
+    for (var i = 0; i < cards.length; i++) {
+      html +=
+        '<div style="margin-left:' + (i === 0 ? 0 : step - 56) + "px;z-index:" + i + '">' +
+        cardHtml(cards[i], {}) +
+        "</div>";
+    }
+    return html + "</div>";
+  }
+
+  // ---------- 開始画面 ----------
+
+  function setupHtml() {
+    var html = "";
+    html += '<div style="padding-top:2.5rem;text-align:center">';
+    html +=
+      '<p style="font-size:2.2rem;margin:0" aria-hidden="true">' +
+      '<span>♠</span><span style="color:#e0655a">♥</span><span style="color:#e0655a">♦</span><span>♣</span></p>';
+    html += '<h1 class="font-display" style="font-size:2.6rem;letter-spacing:0.2em;margin:0.6rem 0 0">大貧民</h1>';
+    html += '<p class="dim" style="margin:0.8rem 0 0">あなたとCPU4人の5人戦です。52枚＋ジョーカー2枚を使います。</p>';
+    html += '<p class="dim" style="margin:0.3rem 0 0">強さは 3 ＜ 4 ＜ … ＜ K ＜ A ＜ 2 ＜ ジョーカー です。</p>';
+    html += "</div>";
+
+    html += '<section aria-label="ローカルルールの設定" style="margin-top:2rem">';
+    html += '<h2 class="font-display" style="font-size:1.3rem;margin:0">ローカルルール</h2>';
+    html += '<p class="dim" style="font-size:0.88rem;margin:0.3rem 0 0">開始前に有り／無しを選べます。対戦中は変更できません。</p>';
+    html += '<ul class="rule-list">';
+    for (var i = 0; i < RULE_DEFS.length; i++) {
+      var def = RULE_DEFS[i];
+      var on = rules[def.key];
+      html +=
+        '<li class="panel rule-item"><div>' +
+        '<p class="rname" style="margin:0">' + def.name + "</p>" +
+        '<p class="rdesc dim">' + def.desc + "</p></div>" +
+        '<button type="button" role="switch" aria-checked="' + on + '" class="switch ' + (on ? "on" : "off") + '"' +
+        ' data-action="toggle-rule" data-key="' + def.key + '"' +
+        ' aria-label="' + def.name + "を" + (on ? "無し" : "有り") + 'にする">' +
+        (on ? "有り" : "無し") +
+        "</button></li>";
+    }
+    html += "</ul></section>";
+
+    html +=
+      '<button type="button" class="btn-gold" data-action="start" ' +
+      'style="margin-top:2rem;width:100%;padding:1rem 0;font-size:1.3rem">ゲーム開始</button>';
+
+    html += '<details class="panel howto"><summary>遊び方</summary>';
+    html +=
+      '<p class="dim">親から時計回りに、場のカードより強いカードを同じ枚数・同じ形で出します。出せる形はシングル、同じ数字（ペア・3枚以上）、同一スートで連続する階段（3枚以上）です。</p>' +
+      '<p class="dim">出せない・出したくない場合はパスできます。最後に出した人以外の全員がパスすると場が流れ、最後に出した人が次の親になります。パスした人も、場が流れる前に再び手番が来れば出せます。</p>' +
+      '<p class="dim">ジョーカーは最強で、ペア・同じ数字・階段の不足分を代用できます。スペードの3単体はジョーカー単体に対してだけ出せて、場が流れます。</p>' +
+      '<p class="dim">上がった順に大富豪、富豪、平民、貧民、大貧民です。2戦目以降は大富豪と大貧民が2枚、富豪と貧民が1枚を交換します。初戦の親はダイヤの3を持つ人、2戦目以降の親は前回の大貧民です。</p>' +
+      '<p class="dim">進行状態はこのブラウザに保存されます。再読み込みしても、続きから再開できます。</p>';
+    html += "</details>";
+    html += '<div style="height:2rem"></div>';
+    return html;
+  }
+
+  // ---------- 対戦画面 ----------
+
+  function cpuSeatHtml(player) {
+    var isTurn = game.turn === player.id && player.status === "active";
+    var prevRank = game.prevRanks[player.id];
+    var html =
+      '<div class="cpu-seat' + (isTurn ? " turn" : "") + (player.status !== "active" ? " done" : "") + '">';
+    html += '<p class="name" style="margin:0">' + esc(player.name) + "</p>";
+    if (prevRank !== null && prevRank !== undefined) {
+      html += '<p class="prev dim" style="margin:0">前回：' + RANK_NAMES[prevRank - 1] + "</p>";
+    }
+    if (player.status === "active") {
+      html += '<div class="backs" aria-hidden="true">';
+      var n = Math.min(player.hand.length, 6);
+      for (var i = 0; i < n; i++) {
+        html += '<span class="back" style="margin-left:' + (i === 0 ? 0 : -8) + 'px"></span>';
+      }
+      html += "</div>";
+      html +=
+        '<p style="margin:0.25rem 0 0;font-size:0.88rem">残り' + player.hand.length + "枚" +
+        (player.passed ? '<span class="pass-tag">パス</span>' : "") +
+        "</p>";
+      if (isTurn) html += '<p class="gold" style="margin:0;font-size:0.78rem;font-weight:700">考え中…</p>';
+    } else {
+      html +=
+        '<p class="gold" style="margin:0.5rem 0 0;font-size:1rem;font-weight:700">' +
+        (player.rank !== null ? RANK_NAMES[player.rank - 1] : "") +
+        "</p>";
+    }
+    return html + "</div>";
+  }
+
+  function playingHtml() {
+    var me = game.players[0];
+    var myTurn = game.turn === 0 && me.status === "active";
+    var selectedCards = me.hand.filter(function (c) {
+      return selected.indexOf(c.id) >= 0;
+    });
+    var validation = selectedCards.length > 0 ? validatePlay(game, selectedCards) : null;
+
+    var notice = hintMsg;
+    if (myTurn && selectedCards.length > 0 && validation) {
+      if (!validation.ok) {
+        notice = validation.reason;
+      } else if (validation.desc) {
+        var notes = [kindLabel(validation.desc) + "を出せます。"];
+        if (selectedCards.length === me.hand.length) {
+          var reason = forbiddenReason(game, selectedCards, validation.desc, validation.spade3Return);
+          notes.push(reason ? "注意：" + reason : "この出し方で上がれます。");
+        }
+        if (game.rules.eightCut && isEightCutDesc(validation.desc)) notes.push("8切りで場が流れます。");
+        if (game.rules.revolution && triggersRevolution(validation.desc)) {
+          notes.push(game.revolution ? "革命が解除されます。" : "革命が発生します。");
+        }
+        if (validation.spade3Return) notes.push("スペードの3で場が流れます。");
+        notice = notes.join("");
+      }
+    } else if (myTurn && !hintMsg) {
+      notice = game.field
+        ? "場は" + kindLabel(game.field.desc) + "です。同じ枚数・同じ形で、より強いカードを出してください。"
+        : "親です。好きな形から出せます。";
+    }
+
+    var html = "";
+    html += '<section aria-label="CPUの席" class="cpu-grid">';
+    for (var i = 1; i < 5; i++) html += cpuSeatHtml(game.players[i]);
+    html += "</section>";
+
+    html +=
+      '<section aria-label="場のカード" class="panel" style="margin-top:0.75rem;min-height:10.5rem;' +
+      'display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem 0.75rem;' +
+      'border-color:rgba(201,162,39,0.45)">';
+    if (game.field) {
+      html += fieldRowHtml(game.field.cards);
+      html +=
+        '<p class="dim" style="margin:0.75rem 0 0;font-size:0.88rem;text-align:center">' +
+        esc(game.players[game.field.playerId].name) + "が出した" + kindLabel(game.field.desc) +
+        (game.boundSuits && game.rules.binding
+          ? ' <span class="badge-red">縛り中：' + boundLabel(game.boundSuits) + "</span>"
+          : "") +
+        "</p>";
+    } else {
+      html +=
+        '<p class="dim" style="margin:0;text-align:center">場は流れています。<br>' +
+        esc(game.players[game.turn].name) + "が親です。</p>";
+    }
+    html +=
+      '<p class="dim" style="margin:0.5rem 0 0;font-size:0.85rem;text-align:center">' +
+      (game.revolution
+        ? "革命中：3が最も強く、2が最も弱いです（ジョーカーは最強）。"
+        : "通常：3が最も弱く、2、ジョーカーの順に強いです。") +
+      "</p></section>";
+
+    var statusText;
+    if (me.status !== "active") {
+      statusText =
+        me.rank !== null
+          ? RANK_NAMES[me.rank - 1] + "が確定しました。残りの対戦を見ています。"
+          : "対戦を見ています。";
+    } else if (myTurn) {
+      statusText = "あなたの番です。";
+    } else {
+      statusText = game.players[game.turn].name + "の番です。";
+    }
+    html +=
+      '<p role="status" style="margin:0.75rem 0 0;text-align:center;font-size:1.1rem;font-weight:700">' +
+      esc(statusText) + "</p>";
+
+    html += '<section aria-label="直近の記録" class="panel log-panel"><ul class="dim">';
+    var recent = game.log.slice(-3);
+    for (var j = 0; j < recent.length; j++) html += "<li>" + esc(recent[j]) + "</li>";
+    html += "</ul>";
+    html +=
+      '<button type="button" class="log-toggle dim" data-action="toggle-log" aria-expanded="' + logOpen + '">' +
+      (logOpen ? "記録を閉じる" : "記録をすべて見る") + "</button>";
+    if (logOpen) {
+      html += '<ul class="dim log-all">';
+      for (var k = 0; k < game.log.length; k++) html += "<li>" + esc(game.log[k]) + "</li>";
+      html += "</ul>";
+    }
+    html += "</section>";
+
+    html += '<div class="spacer"></div>';
+    var prevRank = game.prevRanks[0];
+    html +=
+      '<p class="dim" style="margin:0.75rem 0 0;text-align:center;font-size:0.88rem">あなたの手札（残り' +
+      me.hand.length + "枚）" +
+      (prevRank !== null && prevRank !== undefined ? "／前回：" + RANK_NAMES[prevRank - 1] : "") +
+      "</p>";
+    html += handRowHtml(me.hand, myTurn);
+    html += '<p class="notice" role="status">' + esc(notice) + "</p>";
+    html += '<div class="actions">';
+    html +=
+      '<button type="button" class="btn-ghost" data-action="pass"' +
+      (!myTurn || !game.field ? " disabled" : "") + ">パス</button>";
+    html +=
+      '<button type="button" class="btn-ghost" data-action="hint"' +
+      (!myTurn ? " disabled" : "") + ">ヒント</button>";
+    html +=
+      '<button type="button" class="btn-gold" data-action="play"' +
+      (!myTurn || !validation || !validation.ok ? " disabled" : "") +
+      ">出す" + (selected.length > 0 ? "（" + selected.length + "枚）" : "") + "</button>";
+    html += "</div>";
+    return html;
+  }
+
+  // ---------- カード交換 ----------
+
+  function exchangeHtml() {
+    var me = game.players[0];
+    var pending = game.pendingExchange;
+    var giveCount = pending ? pending.userGiveCount : 0;
+    var pair = null;
+    if (pending) {
+      for (var i = 0; i < pending.pairs.length; i++) {
+        if (pending.pairs[i][0] === 0) pair = pending.pairs[i];
+      }
+    }
+    var counterpart = pair ? game.players[pair[1]] : null;
+    var myPrevRank = game.prevRanks[0];
+
+    var html = "";
+    html += '<h2 class="font-display" style="margin:1.5rem 0 0;text-align:center;font-size:1.5rem">カード交換</h2>';
+    html +=
+      '<p class="dim" style="margin:0.75rem auto 0;max-width:28rem;text-align:center;line-height:1.75">' +
+      "あなたは前回" + (myPrevRank ? RANK_NAMES[myPrevRank - 1] : "") + "です。" +
+      (counterpart
+        ? esc(counterpart.name) + "（前回" + RANK_NAMES[(game.prevRanks[counterpart.id] || 5) - 1] + "）と" +
+          giveCount + "枚を交換します。相手からは最も強い" + giveCount + "枚が自動で渡されます。"
+        : "") +
+      "あなたが渡す" + giveCount + "枚を選んでください。</p>";
+    html += '<div class="spacer"></div>';
+    html +=
+      '<p class="dim" style="margin:0;text-align:center;font-size:0.88rem">渡すカードを選んでください（' +
+      selected.length + "／" + giveCount + "枚）</p>";
+    html += handRowHtml(me.hand, true);
+    html +=
+      '<button type="button" class="btn-gold" data-action="exchange-confirm"' +
+      (selected.length !== giveCount ? " disabled" : "") +
+      ' style="margin-top:1rem;width:100%;padding:1rem 0;font-size:1.25rem">この' + giveCount +
+      "枚を渡して交換する</button>";
+    html += '<div style="height:1.5rem"></div>';
+    return html;
+  }
+
+  function exchangeResultHtml() {
+    var me = game.players[0];
+    var html = "";
+    html += '<h2 class="font-display" style="margin:1.5rem 0 0;text-align:center;font-size:1.5rem">カード交換の結果</h2>';
+    html += '<ul class="rank-list">';
+    for (var i = 0; i < game.exchangeSummary.length; i++) {
+      var entry = game.exchangeSummary[i];
+      html +=
+        '<li class="panel rank-item"><p style="margin:0">' +
+        esc(game.players[entry.fromId].name) + " → " + esc(game.players[entry.toId].name) +
+        '</p><p style="margin:0;font-size:1.1rem;font-weight:700">' + esc(cardsLabel(entry.cards)) + "</p></li>";
+    }
+    html += "</ul>";
+    html +=
+      '<p class="dim" style="margin:1rem 0 0;text-align:center">親は前回の大貧民である' +
+      esc(game.players[game.turn].name) + "です。</p>";
+    html += '<div class="spacer"></div>';
+    html +=
+      '<p class="dim" style="margin:0;text-align:center;font-size:0.88rem">あなたの手札（残り' +
+      me.hand.length + "枚）</p>";
+    var savedSelected = selected;
+    selected = [];
+    html += handRowHtml(me.hand, false);
+    selected = savedSelected;
+    html +=
+      '<button type="button" class="btn-gold" data-action="begin" ' +
+      'style="margin-top:1rem;width:100%;padding:1rem 0;font-size:1.25rem">対戦開始</button>';
+    html += '<div style="height:1.5rem"></div>';
+    return html;
+  }
+
+  // ---------- 結果画面 ----------
+
+  function resultHtml() {
+    var ordered = game.players.slice().sort(function (a, b) {
+      return (a.rank || 9) - (b.rank || 9);
+    });
+    var html = "";
+    html +=
+      '<h2 class="font-display" style="margin:1.5rem 0 0;text-align:center;font-size:1.5rem">第' +
+      game.round + "回戦の結果</h2>";
+    html += '<ol class="rank-list">';
+    for (var i = 0; i < ordered.length; i++) {
+      var p = ordered[i];
+      html += '<li class="panel rank-item' + (p.id === 0 ? " me" : "") + '"><div>';
+      html +=
+        '<p style="margin:0;font-size:1.1rem;font-weight:700">' +
+        (p.rank !== null ? RANK_NAMES[p.rank - 1] : "") + "　" + esc(p.name) + "</p>";
+      if (p.note) html += '<p class="note">' + esc(p.note) + "</p>";
+      html += "</div>";
+      if (p.rank === 1) html += '<span class="badge">1位</span>';
+      html += "</li>";
+    }
+    html += "</ol>";
+
+    html += '<section aria-label="通算成績" style="margin:1.5rem auto 0;width:100%;max-width:28rem">';
+    html +=
+      '<h3 class="font-display" style="margin:0;font-size:1.1rem">通算成績（' + game.round + "回戦終了時点）</h3>";
+    html += '<div class="panel" style="margin-top:0.5rem;overflow:hidden"><table class="stats"><thead><tr>';
+    html += '<th scope="col">名前</th>';
+    for (var r = 0; r < RANK_NAMES.length; r++) html += '<th scope="col">' + RANK_NAMES[r] + "</th>";
+    html += "</tr></thead><tbody>";
+    for (var pi = 0; pi < game.players.length; pi++) {
+      var player = game.players[pi];
+      html += '<tr' + (player.id === 0 ? ' class="me"' : "") + "><td>" + esc(player.name) + "</td>";
+      var row = game.stats[player.id] || [];
+      for (var ci = 0; ci < 5; ci++) html += "<td>" + (row[ci] || 0) + "回</td>";
+      html += "</tr>";
+    }
+    html += "</tbody></table></div></section>";
+
+    html += '<div class="spacer"></div>';
+    html +=
+      '<button type="button" class="btn-gold" data-action="next-round" ' +
+      'style="margin-top:1.5rem;width:100%;padding:1rem 0;font-size:1.25rem">次の回戦へ（カード交換）</button>';
+    html +=
+      '<button type="button" class="btn-ghost" data-action="reset-ask" ' +
+      'style="margin-top:0.75rem;width:100%;padding:0.8rem 0">最初から（順位と通算成績を初期化）</button>';
+    html += '<div style="height:1.5rem"></div>';
+    return html;
+  }
+
+  // ---------- 全体 ----------
+
+  function headerHtml() {
+    var html =
+      '<header style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding-top:0.75rem;flex-wrap:wrap">';
+    html +=
+      '<p class="font-display" style="margin:0;font-size:1.15rem;font-weight:700">第' + game.round + "回戦" +
+      (game.revolution ? ' <span class="badge">革命中</span>' : "") + "</p>";
+    if (confirmReset) {
+      html +=
+        '<span style="display:flex;align-items:center;gap:0.5rem;font-size:0.9rem;flex-wrap:wrap">' +
+        "<span>最初からにしますか？</span>" +
+        '<button type="button" data-action="reset-yes" style="background:#b91c1c;color:#fff;font-weight:700;border-radius:0.6rem;padding:0.45rem 0.9rem">はい</button>' +
+        '<button type="button" data-action="reset-no" class="btn-ghost" style="padding:0.45rem 0.9rem">やめる</button>' +
+        "</span>";
+    } else {
+      html +=
+        '<button type="button" data-action="reset-ask" class="btn-ghost dim" ' +
+        'style="padding:0.4rem 0.9rem;font-size:0.88rem">最初から</button>';
+    }
+    return html + "</header>";
+  }
+
+  function render() {
+    var app = document.getElementById("app");
+    var bg = !game || !game.revolution
+      ? "radial-gradient(ellipse at 50% 25%, #17603a 0%, #0b3d24 70%, #062a18 100%)"
+      : "radial-gradient(ellipse at 50% 25%, #6d1420 0%, #420a12 70%, #2c060c 100%)";
+    document.body.style.background = bg;
+
+    if (game) {
+      var turnKey = game.round + "-" + game.phase + "-" + game.turn;
+      if (turnKey !== lastTurnKey) {
+        lastTurnKey = turnKey;
+        selected = [];
+        hintMsg = "";
+      }
+    }
+
+    var inner;
+    if (!game) {
+      inner = setupHtml();
+    } else if (game.phase === "playing") {
+      inner = headerHtml() + playingHtml();
+    } else if (game.phase === "exchange") {
+      inner = headerHtml() + exchangeHtml();
+    } else if (game.phase === "exchangeResult") {
+      inner = headerHtml() + exchangeResultHtml();
+    } else {
+      inner = headerHtml() + resultHtml();
+    }
+    app.innerHTML = '<main class="wrap">' + inner + "</main>";
+    scheduleCpu();
+  }
+
+  function scheduleCpu() {
+    if (cpuTimer) {
+      clearTimeout(cpuTimer);
+      cpuTimer = null;
+    }
+    if (!game || game.phase !== "playing") return;
+    var current = game.players[game.turn];
+    if (!current || !current.isCpu || current.status !== "active") return;
+    cpuTimer = setTimeout(function () {
+      cpuTimer = null;
+      if (!game || game.phase !== "playing") return;
+      var cur = game.players[game.turn];
+      if (!cur || !cur.isCpu || cur.status !== "active") return;
+      var move = chooseCpuMove(game, game.turn);
+      var result =
+        move.type === "play" ? applyPlay(game, game.turn, move.cardIds) : applyPass(game, game.turn);
+      if (result.ok) setGame(result.state);
+    }, 800);
+  }
+
+  // ---------- 操作 ----------
+
+  function onAction(action, el) {
+    if (action === "toggle-rule") {
+      var key = el.getAttribute("data-key");
+      rules[key] = !rules[key];
+      save();
+      render();
+    } else if (action === "start") {
+      selected = [];
+      hintMsg = "";
+      logOpen = false;
+      confirmReset = false;
+      setGame(createGame(rules));
+    } else if (action === "reset-ask") {
+      confirmReset = true;
+      render();
+      window.scrollTo(0, 0);
+    } else if (action === "reset-yes") {
+      resetAll();
+    } else if (action === "reset-no") {
+      confirmReset = false;
+      render();
+    } else if (action === "toggle-log") {
+      logOpen = !logOpen;
+      render();
+    } else if (action === "card") {
+      var id = el.getAttribute("data-id");
+      hintMsg = "";
+      var idx = selected.indexOf(id);
+      if (idx >= 0) {
+        selected.splice(idx, 1);
+      } else if (game && game.phase === "exchange") {
+        var giveCount = game.pendingExchange ? game.pendingExchange.userGiveCount : 0;
+        if (selected.length < giveCount) selected.push(id);
+      } else {
+        selected.push(id);
+      }
+      render();
+    } else if (action === "play") {
+      if (!game) return;
+      var result = applyPlay(game, 0, selected.slice());
+      selected = [];
+      hintMsg = "";
+      if (result.ok) setGame(result.state);
+      else render();
+    } else if (action === "pass") {
+      if (!game) return;
+      var passResult = applyPass(game, 0);
+      selected = [];
+      hintMsg = "";
+      if (passResult.ok) setGame(passResult.state);
+      else render();
+    } else if (action === "hint") {
+      if (!game) return;
+      var suggestion = suggestPlay(game, 0);
+      if (!suggestion) {
+        selected = [];
+        hintMsg = game.field
+          ? "おすすめはパスです。出せる手がないか、温存したい手しかありません。"
+          : "出せる手がありません。";
+      } else {
+        selected = suggestion.cardIds.slice();
+        hintMsg = "おすすめは " + cardsLabel(suggestion.cards) + "（" + kindLabel(suggestion.desc) + "）です。";
+      }
+      render();
+    } else if (action === "exchange-confirm") {
+      if (!game) return;
+      var chosen = selected.slice();
+      selected = [];
+      setGame(performExchange(game, chosen));
+    } else if (action === "begin") {
+      if (!game) return;
+      setGame(beginPlayAfterExchange(game));
+    } else if (action === "next-round") {
+      if (!game) return;
+      selected = [];
+      hintMsg = "";
+      setGame(startNextRound(game));
+    }
+  }
+
+  document.getElementById("app").addEventListener("click", function (event) {
+    var el = event.target.closest("[data-action]");
+    if (!el || el.disabled) return;
+    onAction(el.getAttribute("data-action"), el);
+  });
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(render, 200);
+  });
+
+  load();
+  render();
+})();
+
+    </script>
+  </body>
+</html>
