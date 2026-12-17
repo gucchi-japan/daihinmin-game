@@ -993,7 +993,7 @@ function suggestPlay(state, playerId) {
 
     </script>
     <script>
-      // 大貧民ゲーム 静的版 UI（進行状態はブラウザの localStorage に保存）
+      // 大貧民ゲーム 静的版 UI（進行状態はブラウザの sessionStorage に保存し、ページを閉じるとリセット）
 (function () {
   "use strict";
 
@@ -1036,7 +1036,8 @@ function suggestPlay(state, playerId) {
 
   function load() {
     try {
-      var raw = localStorage.getItem(STORAGE_KEY);
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      var raw = sessionStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       var data = JSON.parse(raw);
       if (data && data.rules) {
@@ -1056,7 +1057,7 @@ function suggestPlay(state, playerId) {
 
   function save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, rules: rules, game: game }));
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ v: 1, rules: rules, game: game }));
     } catch (e) {
       /* 保存できなくても対戦は続ける */
     }
