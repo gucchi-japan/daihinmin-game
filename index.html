@@ -794,72 +794,164 @@ function legalPlays(state, playerId) {
   }
   return plays;
 }
-function scorePlay(state, playerId, play, rng) {
-  const player = state.players[playerId];
-  const hand = player.hand;
-  const remaining = hand.filter((c) => !play.cardIds.includes(c.id));
-  const desc = play.desc;
-  let score = rng() * 1.5;
-  if (remaining.length === 0) {
-    const reason = forbiddenReason(state, play.cards, desc, play.spade3Return);
-    return reason ? -1000 : 1000;
+function isForbiddenCard(state, card) {
+  if (!state.rules.forbidden)
+    return false;
+  if (card.suit === "joker")
+    return true;
+  if (!state.revolution && card.rank === 15)
+    return true;
+  if (state.revolution && card.rank === 3)
+    return true;
+  return false;
+}
+function hasSafeFinisher(state, hand) {
+  if (!state.rules.forbidden)
+    return hand.length > 0;
+  // 安全に上がれる組（禁止カードを含まず、8切りにもならない組）が残っているか
+  const total = 1 << hand.length;
+  for (let mask = 1; mask < total; mask++) {
+    const cards = [];
+    for (let i = 0; i < hand.length; i++) {
+      if (mask & 1 << i)
+        cards.push(hand[i]);
+    }
+    if (cards.some((c) => isForbiddenCard(state, c)))
+      continue;
+    for (const desc of analyze(cards)) {
+      if (!forbiddenReason(state, cards, desc, false))
+        return true;
+    }
   }
-  const strength = descStrength(desc, state.revolution);
-  score += play.cards.length * 4 - strength * 2.2;
-  if (desc.kind === "sequence")
-    score += 3;
-  if (desc.kind === "set" && desc.count >= 3)
-    score += 2;
-  for (const c of play.cards) {
-    if (c.suit === "joker")
-      score -= 16;
-    else if (!state.revolution && c.rank === 15)
-      score -= 11;
-    else if (!state.revolution && c.rank === 14)
-      score -= 4;
-    else if (state.revolution && c.rank === 3)
-      score -= 11;
-    else if (state.revolution && c.rank === 4)
-      score -= 4;
-    if (c.rank === 8 && desc.kind !== "sequence")
-      score -= 5;
+  return false;
+}
+function minGroups(hand) {
+  // 手札を出せる組に分けたときの最小の組数（少ないほど上がりやすい）
+  const n = hand.length;
+  if (n === 0)
+    return 0;
+  const legal = new Array(1 << n).fill(false);
+  for (let mask = 1; mask < 1 << n; mask++) {
+    const cards = [];
+    for (let i = 0; i < n; i++) {
+      if (mask & 1 << i)
+        cards.push(hand[i]);
+    }
+    legal[mask] = analyze(cards).length > 0;
   }
-  if (play.spade3Return)
-    score += 10;
+  const dp = new Array(1 << n).fill(Infinity);
+  dp[0] = 0;
+  for (let mask = 1; mask < 1 << n; mask++) {
+    for (let sub = mask; sub > 0; sub = sub - 1 & mask) {
+      if (legal[sub])
+        dp[mask] = Math.min(dp[mask], dp[mask ^ sub] + 1);
+    }
+  }
+  return dp[(1 << n) - 1];
+}
+function evaluateRemaining(state, hand) {
+  if (hand.length === 0)
+    return 0;
+  let value = 0;
+  value -= minGroups(hand) * 7;
   const rankCounts = new Map;
   for (const c of hand) {
     if (c.suit !== "joker")
       rankCounts.set(c.rank, (rankCounts.get(c.rank) ?? 0) + 1);
   }
-  if (desc.kind === "single" && desc.rank !== 0 && (rankCounts.get(desc.rank) ?? 0) >= 2) {
-    score -= 9;
+  let control = 0;
+  let forbiddenCount = 0;
+  for (const c of hand) {
+    if (isForbiddenCard(state, c))
+      forbiddenCount++;
+    if (c.suit === "joker") {
+      control += 2;
+      continue;
+    }
+    const idx = state.revolution ? 12 - orderIdx(c.rank) : orderIdx(c.rank);
+    if (idx >= 11)
+      control += 1;
+    // 組になっていない弱いカードは終盤に残りやすい
+    if (idx <= 3 && (rankCounts.get(c.rank) ?? 0) === 1)
+      value -= 2.5;
   }
-  if (desc.kind === "set" && desc.rank !== 0) {
-    const totalOfRank = rankCounts.get(desc.rank) ?? 0;
-    const usedOfRank = play.cards.filter((c) => c.rank === desc.rank).length;
-    if (usedOfRank < totalOfRank)
-      score -= 7;
+  // 場を取るための強いカードは価値があるが、抱えすぎると禁止上がりの罠になる
+  value += Math.min(control, 3) * 3;
+  if (control > 3)
+    value -= (control - 3) * 4;
+  if (state.rules.forbidden && !hasSafeFinisher(state, hand)) {
+    // 安全に上がれる組が残っていない。枚数が少ないほど危険
+    value -= hand.length <= 2 ? 160 : hand.length <= 4 ? 90 : hand.length <= 6 ? 45 : 20;
+  }
+  if (state.rules.forbidden && hand.length <= 5) {
+    // 終盤に禁止カードの割合が高い手札は危険
+    value -= forbiddenCount * (6 - hand.length) * 3;
+  }
+  // 8切りで場を流せるカードを1枚持つ価値
+  if (state.rules.eightCut && hand.some((c) => c.rank === 8))
+    value += 2;
+  return value;
+}
+function scorePlay(state, playerId, play, rng) {
+  const player = state.players[playerId];
+  const hand = player.hand;
+  const remaining = hand.filter((c) => !play.cardIds.includes(c.id));
+  const desc = play.desc;
+  // 革命が発生する場合は、発生後の強弱と禁止対象で評価する
+  const revolutionAfter = state.rules.revolution && triggersRevolution(desc) ? !state.revolution : state.revolution;
+  const stateAfter = { ...state, revolution: revolutionAfter };
+  if (remaining.length === 0) {
+    const reason = forbiddenReason(stateAfter, play.cards, desc, play.spade3Return);
+    return reason ? -10000 : 10000;
+  }
+  let score = rng() * 0.8;
+  const strength = descStrength(desc, state.revolution);
+  // 出した後の手札の良さ（組数、弱い単独カード、禁止上がりの罠、強いカードの温存）
+  score += evaluateRemaining(stateAfter, remaining);
+  // 多く出すほど進む。ただし強いカードの消費は evaluateRemaining 側でも評価される
+  score += play.cards.length * 5;
+  if (desc.kind === "sequence")
+    score += 2;
+  // 場に出す場合は、弱い組で済ませることを基本とする
+  if (state.field)
+    score -= strength * 1.1;
+  else
+    score -= strength * 0.7;
+  // 禁止カードは終盤まで抱えず、上がり直前でないうちに使う
+  const forbiddenUsed = play.cards.filter((c) => isForbiddenCard(state, c)).length;
+  if (forbiddenUsed > 0 && remaining.length >= 3)
+    score += forbiddenUsed * 5;
+  if (play.spade3Return)
+    score += 14;
+  if (state.rules.eightCut && isEightCutDesc(desc)) {
+    // 8切りは場を流して親を取れる。残りが少ないほど価値が高い
+    score += remaining.length <= 3 ? 16 : 7;
   }
   if (state.rules.revolution && triggersRevolution(desc)) {
-    const avg = remaining.length === 0 ? 6 : remaining.reduce((sum, c) => sum + (c.suit === "joker" ? 12 : orderIdx(c.rank)), 0) / remaining.length;
-    if (!state.revolution)
-      score += avg < 5.5 ? 18 : -22;
-    else
-      score += avg > 6.5 ? 18 : -22;
+    // 革命後は evaluateRemaining が反転した強弱で評価済み。追加で手札平均を見る
+    const avg = remaining.reduce((sum, c) => sum + (c.suit === "joker" ? 12 : revolutionAfter ? 12 - orderIdx(c.rank) : orderIdx(c.rank)), 0) / remaining.length;
+    score += avg >= 6 ? 10 : -14;
   }
-  if (state.rules.eightCut && isEightCutDesc(desc))
+  // 相手が上がりそうなときは、強いカードを使ってでも場を取る
+  const opponents = state.players.filter((p) => p.id !== playerId && p.status === "active");
+  const minOpponent = Math.min(...opponents.map((p) => p.hand.length));
+  if (state.field && minOpponent <= 2)
+    score += strength * (minOpponent === 1 ? 2.4 : 1.2);
+  // 自分の残りが少ないときは積極的に出す
+  if (remaining.length <= 2)
+    score += 18;
+  else if (remaining.length <= 4)
+    score += 7;
+  // 場を取れる見込み（強い組ほど相手に返されにくい）
+  if (strength >= 11)
     score += 4;
-  const someoneNearFinish = state.players.some((p) => p.id !== playerId && p.status === "active" && p.hand.length === 1);
-  if (someoneNearFinish && state.field)
-    score += strength * 1.6;
-  if (hand.length <= 4)
-    score += play.cards.length * 3;
   return score;
 }
 function chooseCpuMove(state, playerId, rng = Math.random) {
   const plays = legalPlays(state, playerId);
   if (plays.length === 0)
     return { type: "pass" };
+  const player = state.players[playerId];
   let best = null;
   let bestScore = -Infinity;
   for (const play of plays) {
@@ -871,8 +963,24 @@ function chooseCpuMove(state, playerId, rng = Math.random) {
   }
   if (!best)
     return { type: "pass" };
-  if (state.field && bestScore < -7)
-    return { type: "pass" };
+  if (state.field) {
+    // 禁止上がりになる手しかない場合は必ずパスする
+    if (bestScore <= -1000)
+      return { type: "pass" };
+    const opponents = state.players.filter((p) => p.id !== playerId && p.status === "active");
+    const minOpponent = Math.min(...opponents.map((p) => p.hand.length));
+    const remainingAfter = player.hand.length - best.cards.length;
+    // 相手が上がりそう、または自分が上がりに近いときはパスしない
+    if (minOpponent > 2 && remainingAfter > 2) {
+      // 強いカードを切ってまで弱い場を取る価値が低い場合は温存する
+      const usesControl = best.cards.some((c) => c.suit === "joker" || (!state.revolution && c.rank >= 14) || (state.revolution && c.rank <= 4));
+      const fieldStrength = descStrength(state.field.desc, state.revolution);
+      if (usesControl && fieldStrength <= 8 && player.hand.length >= 6)
+        return { type: "pass" };
+      if (bestScore < -26)
+        return { type: "pass" };
+    }
+  }
   return { type: "play", cardIds: best.cardIds };
 }
 function suggestPlay(state, playerId) {
